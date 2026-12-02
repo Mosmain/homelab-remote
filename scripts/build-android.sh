@@ -24,8 +24,6 @@ PY
 cp android/app/build/outputs/apk/release/app-release-unsigned.apk unsigned.apk
 unzip -tqq unsigned.apk
 unzip -Z1 unsigned.apk assets/index.android.bundle >/dev/null
-if [[ "${HOMELAB_VARIANT:-demo}" == home ]]; then
-  res=$("$ANDROID_HOME/build-tools/37.0.0/aapt2" dump resources unsigned.apk | awk '$NF=="raw/homelab_ca"{getline;print $3}')
-  [[ "$res" == res/*.cer ]]
-  unzip -p unsigned.apk "$res" | cmp - certificates/homelab-mobile-ca.cer
-fi
+res=$("$ANDROID_HOME/build-tools/37.0.0/aapt2" dump resources unsigned.apk | awk '$NF=="raw/homelab_ca"{getline;print $3}')
+[[ "$res" == res/*.cer ]]
+unzip -p unsigned.apk "$res" | cmp - certificates/homelab-mobile-ca.cer

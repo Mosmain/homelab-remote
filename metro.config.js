@@ -1,13 +1,13 @@
 const { getDefaultConfig } = require('expo/metro-config');
 const { X509Certificate } = require('node:crypto');
-const { existsSync, readFileSync } = require('node:fs');
+const { readFileSync } = require('node:fs');
 const https = require('node:https');
 const path = require('node:path');
 
 const config = getDefaultConfig(__dirname);
-const gateway = process.env.EXPO_PUBLIC_GATEWAY_ORIGIN ? new URL(process.env.EXPO_PUBLIC_GATEWAY_ORIGIN) : null;
+const gateway = new URL(require('./gateway.cjs'));
 const cert = path.join(__dirname, 'certificates/homelab-mobile-ca.cer');
-const ca = existsSync(cert) ? new X509Certificate(readFileSync(cert)).toString() : undefined;
+const ca = new X509Certificate(readFileSync(cert)).toString();
 const prefix = '/__homelab';
 const routes = {
   GET: /^\/v1\/(vpn|access)$/,
@@ -18,7 +18,7 @@ const loopback = new Set(['::1', '127.0.0.1', '::ffff:127.0.0.1']);
 
 function proxy(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  if (!gateway || gateway.protocol !== 'https:') { res.writeHead(503).end(); return; }
+  if (gateway.protocol !== 'https:') { res.writeHead(503).end(); return; }
   const { host, origin } = req.headers;
   const site = req.headers['sec-fetch-site'];
   if (!loopback.has(req.socket.remoteAddress) || !/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host)

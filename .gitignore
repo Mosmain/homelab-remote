@@ -6,7 +6,8 @@ dist/
 *.tsbuildinfo
 .env
 .env.*
-certificates/
+certificates/*
+!certificates/homelab-mobile-ca.cer
 *.keystore
 *.p12
 *.jks

@@ -4,7 +4,9 @@ A React Native remote for a self-hosted VPN gateway, built with TypeScript, Expo
 
 ## Try it on Android
 
-Download **homelab-remote-demo.apk** from [Releases](https://github.com/Mosmain/homelab-remote/releases/latest), open it on an ARM64 Android phone and tap **Открыть демо**. Pick a server, switch to a direct connection and restore automatic selection. The demo runs entirely on the device.
+Download [homelab-remote.apk](https://github.com/Mosmain/homelab-remote/releases/latest/download/homelab-remote.apk) on an ARM64 Android phone. Install it over the existing home app to retain your device credentials.
+
+On your home Wi-Fi, open the bot’s private chat, choose **Привязать устройство** and select a role. In the app, tap **Сканировать QR**, scan the invitation and confirm the device name. If Telegram is on the same phone, use **Скопировать приглашение** and paste the link in the app. Each invitation expires after five minutes and can be used once. For a standalone tour, choose **Открыть демо**.
 
 ## Develop locally
 
@@ -23,8 +25,8 @@ Open http://localhost:8093 for the app or http://localhost:8093/?components for 
 
 The client exchanges a one-time invitation for a device credential through `POST /v1/pair`. It reads VPN state from `GET /v1/vpn`. A device with control permissions can select a server, refresh subscriptions or restore automatic routing. Device credentials are stored in the platform keychain or keystore using Expo SecureStore.
 
-For a gateway with a private CA, set `EXPO_PUBLIC_GATEWAY_ORIGIN` to its HTTPS origin and place the **public DER certificate** at `certificates/homelab-mobile-ca.cer`. Set `EXPO_PUBLIC_CUSTOM_CA=1` for the iOS native transport. Run Expo prebuild to regenerate native projects. The Android demo has its own application ID and installs alongside a personal build.
+The default HTTPS endpoint is configured in `gateway.cjs`. Its public DER CA certificate is shipped with the app and scoped to the gateway host. Publishing this certificate allows clients to verify the server. Device credentials are issued during pairing. For another installation, change the gateway origin and the public certificate, then regenerate the native projects with Expo prebuild.
 
 ## Releases
 
-GitHub Actions typechecks, tests and compiles an ARM64 APK on each pull request and push to main. Successful main builds publish a separately signed demo APK. Private gateway configuration and personal signing credentials are supplied by the operator of a personal build.
+GitHub Actions typechecks, tests and builds an ARM64 APK on pull requests and pushes to main. A successful main build signs and publishes one APK from the protected `android-release` environment. The workflow verifies the package ID, version code, signing certificate and bundled gateway CA before publication.

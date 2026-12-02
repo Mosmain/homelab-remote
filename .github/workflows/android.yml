@@ -21,11 +21,12 @@ jobs:
       - run: bash scripts/build-android.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: unsigned-demo
+          name: unsigned-android
           path: unsigned.apk
           retention-days: 2
 
   release:
+    environment: android-release
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-24.04
@@ -34,22 +35,28 @@ jobs:
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: unsigned-demo
-      - name: Sign demo APK
+          name: unsigned-android
+      - name: Sign release and verify update compatibility
         env:
-          STORE: ${{ secrets.DEMO_KEYSTORE }}
-          STORE_PASSWORD: ${{ secrets.DEMO_KEY_PASSWORD }}
+          STORE: ${{ secrets.ANDROID_KEYSTORE }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           umask 077
-          key="$RUNNER_TEMP/demo.p12"
+          key="$RUNNER_TEMP/release.p12"
           trap 'rm -f "$key"' EXIT
           printf '%s' "$STORE" | base64 -d > "$key"
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
-          "$signer" sign --ks "$key" --ks-key-alias demo --ks-pass env:STORE_PASSWORD --out homelab-remote-demo.apk unsigned.apk
-          "$signer" verify --verbose homelab-remote-demo.apk
+          version=$((1000 + GITHUB_RUN_NUMBER))
+          "$(dirname "$signer")/aapt" dump badging unsigned.apk > "$RUNNER_TEMP/badging"
+          grep -F "package: name='local.homelab.remote' versionCode='$version'" "$RUNNER_TEMP/badging"
+          "$signer" sign --ks "$key" --ks-key-alias homelab --ks-pass env:STORE_PASSWORD --out homelab-remote.apk unsigned.apk
+          "$signer" verify --verbose --print-certs homelab-remote.apk > "$RUNNER_TEMP/signers"
+          grep -Fi 'certificate SHA-256 digest: e62d2ec6c8c29fff7389d7866e6e6d87c3d8d88bd344962b316b6f54a329e13c' "$RUNNER_TEMP/signers"
       - name: Publish APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "demo-$GITHUB_RUN_NUMBER" homelab-remote-demo.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Android demo #$GITHUB_RUN_NUMBER" --notes "ARM64 Android demo of Homelab Remote. Open the app and choose «Открыть демо»."
+          set -euo pipefail
+          version=$((1000 + GITHUB_RUN_NUMBER))
+          gh release create "android-$version" homelab-remote.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Android · build $version" --notes "ARM64 Android. Pair over home Wi-Fi using a one-time QR invitation or choose «Открыть демо»."

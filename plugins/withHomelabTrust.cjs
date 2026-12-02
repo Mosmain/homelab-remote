@@ -3,8 +3,7 @@ const path = require('node:path');
 const { IOSConfig, withAndroidManifest, withDangerousMod, withXcodeProject } = require('expo/config-plugins');
 
 module.exports = function withHomelabTrust(config) {
-  const origin = process.env.EXPO_PUBLIC_GATEWAY_ORIGIN;
-  if (!origin || !require('node:fs').existsSync(path.join(__dirname, '../certificates/homelab-mobile-ca.cer'))) return config;
+  const origin = require('../gateway.cjs');
   const gateway = new URL(origin);
   if (gateway.protocol !== 'https:' || gateway.origin !== origin) throw new Error('Expected an HTTPS origin');
   config.ios.infoPlist.HomelabGatewayOrigin = origin;

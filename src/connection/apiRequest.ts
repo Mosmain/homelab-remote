@@ -14,7 +14,7 @@ interface NativeTransport {
 export async function apiRequest(address: string, options: Options, timeoutMs = 15000) {
   let status: number;
   let body: string;
-  if (process.env.EXPO_OS === 'ios' && process.env.EXPO_PUBLIC_CUSTOM_CA === '1' && new URL(address).origin === defaultOrigin) {
+  if (process.env.EXPO_OS === 'ios' && new URL(address).origin === defaultOrigin) {
     const { requireOptionalNativeModule } = require('expo') as typeof import('expo');
     const transport = requireOptionalNativeModule<NativeTransport>('HomelabTrust');
     if (!transport) throw new Error('Для домашнего HTTPS установите сборку пульта для iPhone.');

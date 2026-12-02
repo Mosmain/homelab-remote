@@ -6,4 +6,4 @@ export interface Profile {
   token: string;
 }
 
-export const defaultOrigin = process.env.EXPO_PUBLIC_GATEWAY_ORIGIN || '';
+export { default as defaultOrigin } from '../../gateway.cjs';
