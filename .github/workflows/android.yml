@@ -1,0 +1,55 @@
+name: Android
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.22.0'
+      - run: bash scripts/build-android.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: unsigned-demo
+          path: unsigned.apk
+          retention-days: 2
+
+  release:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: unsigned-demo
+      - name: Sign demo APK
+        env:
+          STORE: ${{ secrets.DEMO_KEYSTORE }}
+          STORE_PASSWORD: ${{ secrets.DEMO_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key="$RUNNER_TEMP/demo.p12"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$STORE" | base64 -d > "$key"
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" sign --ks "$key" --ks-key-alias demo --ks-pass env:STORE_PASSWORD --out homelab-remote-demo.apk unsigned.apk
+          "$signer" verify --verbose homelab-remote-demo.apk
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "demo-$GITHUB_RUN_NUMBER" homelab-remote-demo.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Android demo #$GITHUB_RUN_NUMBER" --notes "ARM64 Android demo of Homelab Remote. Open the app and choose «Открыть демо»."

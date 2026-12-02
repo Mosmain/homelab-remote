@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "Дом · Homelab",
+    "slug": "homelab-remote",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "ios": {
+      "bundleIdentifier": "local.homelab.remote",
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "Соединение с домашним пультом по Wi-Fi."
+      }
+    },
+    "android": {
+      "package": "local.homelab.remote"
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Для сканирования приглашения домашнего пульта.",
+          "recordAudioAndroid": false,
+          "microphonePermission": false
+        }
+      ],
+      "./plugins/withHomelabTrust.cjs"
+    ]
+  }
+}
