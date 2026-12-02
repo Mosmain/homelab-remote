@@ -7,7 +7,7 @@ npm install --global pnpm@10.13.1
 pnpm install --frozen-lockfile
 pnpm typecheck
 pnpm test
-sdkmanager --install 'platforms;android-37.0' 'build-tools;37.0.0' 'build-tools;36.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1' platform-tools >/dev/null
+"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-37.0' 'build-tools;37.0.0' 'build-tools;36.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1' platform-tools >/dev/null
 export NODE_ENV=production
 export ANDROID_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))
 pnpm exec expo prebuild --platform android --clean --no-install
